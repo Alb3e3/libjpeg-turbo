@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   linux:
     if: ${{!contains(github.ref, 'refs/tags/')}}
@@ -35,7 +38,7 @@ jobs:
         run: |
           docker run -v $HOME/src/ljt.nightly:/root/src/ljt.nightly -v $HOME/src/buildscripts:/root/src/buildscripts -v $GITHUB_WORKSPACE:/root/src/libjpeg-turbo -v $HOME/.gnupg:/root/.gnupg -v $HOME/rpmkeys:/rpmkeys -t dcommander/buildljt:$BRANCH bash -c "rpm --import /rpmkeys/LJTPR-GPG-KEY && ~/src/buildscripts/buildljt -d /root/src/libjpeg-turbo -v"
           sudo chown -R runner:runner $HOME/src/ljt.nightly
-          mv $HOME/src/ljt.nightly/latest/log-${{github.job}}.txt $HOME/src/ljt.nightly/latest/files/
+          mv "$HOME/src/ljt.nightly/latest/log-${GITHUB_JOB}.txt" "$HOME/src/ljt.nightly/latest/files/"
       - name: Configure AWS
         if: ${{github.event_name != 'pull_request'}}
         uses: aws-actions/configure-aws-credentials@v4
@@ -46,7 +49,7 @@ jobs:
       - name: Deploy
         if: ${{github.event_name != 'pull_request'}}
         run: |
-          aws s3 sync --acl public-read --delete $HOME/src/ljt.nightly/latest/files/ s3://libjpeg-turbo-pr/${{env.BRANCH}}/${{github.job}}/
+          aws s3 sync --acl public-read --delete "$HOME/src/ljt.nightly/latest/files/" "s3://libjpeg-turbo-pr/${BRANCH}/${GITHUB_JOB}/"
   macos:
     if: ${{!contains(github.ref, 'refs/tags/')}}
     runs-on: macos-15
@@ -72,7 +75,7 @@ jobs:
       - name: Build
         run: |
           $HOME/src/buildscripts/buildljt -d $GITHUB_WORKSPACE -v
-          mv $HOME/src/ljt.nightly/latest/log-${{github.job}}.txt $HOME/src/ljt.nightly/latest/files/
+          mv "$HOME/src/ljt.nightly/latest/log-${GITHUB_JOB}.txt" "$HOME/src/ljt.nightly/latest/files/"
       - name: Configure AWS
         if: ${{github.event_name != 'pull_request'}}
         uses: aws-actions/configure-aws-credentials@v4
@@ -83,7 +86,7 @@ jobs:
       - name: Deploy
         if: ${{github.event_name != 'pull_request'}}
         run: |
-          aws s3 sync --acl public-read --delete $HOME/src/ljt.nightly/latest/files/ s3://libjpeg-turbo-pr/${{env.BRANCH}}/${{github.job}}/
+          aws s3 sync --acl public-read --delete "$HOME/src/ljt.nightly/latest/files/" "s3://libjpeg-turbo-pr/${BRANCH}/${GITHUB_JOB}/"
   windows:
     runs-on: windows-2025
     steps:
@@ -157,7 +160,7 @@ jobs:
           echo LIB=$LIB
           echo PATH=$PATH
           c:/buildscripts/buildljt -d $GITHUB_WORKSPACE -b /c/ljt.nightly -v
-          mv /c/ljt.nightly/log-${{github.job}}.txt /c/ljt.nightly/files/
+          mv "/c/ljt.nightly/log-${GITHUB_JOB}.txt" /c/ljt.nightly/files/
       - name: Configure AWS
         if: ${{github.event_name != 'pull_request' && !contains(github.ref, 'refs/tags/')}}
         uses: aws-actions/configure-aws-credentials@v4
@@ -169,7 +172,7 @@ jobs:
         if: ${{github.event_name != 'pull_request' && !contains(github.ref, 'refs/tags/')}}
         shell: bash
         run: |
-          aws s3 sync --acl public-read --delete c:/ljt.nightly/files s3://libjpeg-turbo-pr/${{env.BRANCH}}/${{github.job}}/
+          aws s3 sync --acl public-read --delete c:/ljt.nightly/files "s3://libjpeg-turbo-pr/${BRANCH}/${GITHUB_JOB}/"
       - name: Upload unsigned artifact
         if: ${{github.event_name == 'push' && contains(github.ref, 'refs/tags/')}}
         id: upload-unsigned-artifact
